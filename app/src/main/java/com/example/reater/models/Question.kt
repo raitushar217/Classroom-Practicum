@@ -35,5 +35,17 @@ data class Question(
     var qOption4: String,
 
     @SerializedName("CorrectAnswer")
-    var CorrectAnswer: String
+    var CorrectAnswer: String? = null,
+
+    @SerializedName("qOption1Code")
+    var qOption1Code: String? = null,
+
+    @SerializedName("qOption2Code")
+    var qOption2Code: String? = null,
+
+    @SerializedName("qOption3Code")
+    var qOption3Code: String? = null,
+
+    @SerializedName("qOption4Code")
+    var qOption4Code: String? = null
 ):Parcelable

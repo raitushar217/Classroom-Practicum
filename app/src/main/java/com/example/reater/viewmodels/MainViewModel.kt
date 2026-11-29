@@ -261,15 +261,40 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun postStudentQuiz(quizResult: QuizResult) = viewModelScope.launch {
-        if (hasInternetConnection()) {
-            val response = repository.remote.submitStudentQuiz(quizResult)
-            if (response.isSuccessful) {
-                Toast.makeText(getApplication(), "Successfully submitted", Toast.LENGTH_SHORT).show()
-            }
-        } else {
-            Toast.makeText(getApplication(), "Cannot submit without internet connection", Toast.LENGTH_SHORT).show()
+    val quizSubmitResponse: MutableLiveData<NetworkResult<QuizResult>> = MutableLiveData()
+
+    fun submitQuiz(quizId: String, answers: List<QuizAnswer>) = viewModelScope.launch {
+        quizSubmitResponse.value = NetworkResult.Loading()
+        if (!hasInternetConnection()) {
+            quizSubmitResponse.value = NetworkResult.Error("No internet connection")
+            return@launch
         }
+        try {
+            val response = repository.remote.submitStudentQuiz(quizId, answers)
+            val body = response.body()
+            quizSubmitResponse.value = when {
+                response.isSuccessful && body != null -> NetworkResult.Success(body)
+                response.code() == 409 -> NetworkResult.Error(QUIZ_ALREADY_SUBMITTED)
+                else -> NetworkResult.Error(serverErrorMessage(response) ?: "Submission failed (${response.code()})")
+            }
+        } catch (e: Exception) {
+            quizSubmitResponse.value = NetworkResult.Error("Could not reach the server")
+        }
+    }
+
+    fun reportProctoringIncident(quizId: String, incidentType: String, questionNumber: Int) = viewModelScope.launch {
+        try {
+            repository.remote.reportProctoringIncident(quizId, incidentType, questionNumber)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun serverErrorMessage(response: Response<*>): String? = try {
+        response.errorBody()?.string()
+            ?.let { org.json.JSONObject(it).optString("error") }
+            ?.takeIf { it.isNotBlank() }
+    } catch (e: Exception) {
+        null
     }
 
     // Student Grades (Subject-wise, read-only for student)
@@ -524,5 +549,9 @@ class MainViewModel @Inject constructor(
             capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> true
             else -> false
         }
+    }
+
+    companion object {
+        const val QUIZ_ALREADY_SUBMITTED = "You have already submitted this quiz"
     }
 }

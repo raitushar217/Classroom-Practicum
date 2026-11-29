@@ -4,20 +4,27 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
 import android.os.CountDownTimer
-import android.widget.RadioButton
 import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.navigation.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.reater.adapters.QuestionIndexAdapter
 import com.example.reater.databinding.ActivityOngoingQuizBinding
+import com.example.reater.models.Question
 import com.example.reater.models.Quiz
+import com.example.reater.models.QuizAnswer
+import com.example.reater.utils.NetworkResult
+import com.example.reater.viewmodels.MainViewModel
+import dagger.hilt.android.AndroidEntryPoint
 
+@AndroidEntryPoint
 class OngoingQuizActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityOngoingQuizBinding
     private lateinit var quiz: Quiz
     private val args:OngoingQuizActivityArgs by navArgs()
+    private val mainViewModel: MainViewModel by viewModels()
     private var currentQuestionIndex = 0
     private lateinit var timer: CountDownTimer
     private val qadapter by lazy {QuestionIndexAdapter()}
@@ -28,6 +35,8 @@ class OngoingQuizActivity : AppCompatActivity() {
     private var isSubmitting = false
     private var isQuizStarted = false
     private var isInternalDialogShowing = false
+    private var submittingDialog: AlertDialog? = null
+    private var pendingAnswers: List<QuizAnswer> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -47,11 +56,27 @@ class OngoingQuizActivity : AppCompatActivity() {
             Quiz()
         }
 
-        if (!quiz.quizList.isNullOrEmpty()) {
-            binding.question = quiz.quizList?.get(0)
+        observeSubmission()
+
+        when {
+            quiz.alreadySubmitted -> showInfoAndClose("Quiz already submitted", "You have already submitted this quiz.")
+            quiz.quizList.isNullOrEmpty() -> showInfoAndClose("No questions", "This quiz has no questions yet.")
+            else -> {
+                binding.question = quiz.quizList?.get(0)
+                showProctoringStartDialog()
+            }
         }
-        
-        showProctoringStartDialog()
+    }
+
+    private fun showInfoAndClose(title: String, message: String) {
+        isInternalDialogShowing = true
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("OK") { _, _ -> finish() }
+            .setCancelable(false)
+            .create()
+            .show()
     }
 
     private fun showProctoringStartDialog() {
@@ -154,33 +179,87 @@ class OngoingQuizActivity : AppCompatActivity() {
         builder.create().show()
     }
 
+    private fun optionCode(question: Question, selected: String): String? = when (selected) {
+        "Option 1" -> question.qOption1Code
+        "Option 2" -> question.qOption2Code
+        "Option 3" -> question.qOption3Code
+        "Option 4" -> question.qOption4Code
+        else -> null
+    }
+
     private fun submitQuiz() {
+        if (isSubmitting) return
         isSubmitting = true
         if (this::timer.isInitialized) {
             timer.cancel()
         }
         saveCurrentAnswer() // Ensure last action is captured
 
-        var score = 0
-        val total = quiz.quizList?.size ?: 0
+        val questions = quiz.quizList.orEmpty()
+        pendingAnswers = userAnswers.mapNotNull { (index, selected) ->
+            val question = questions.getOrNull(index) ?: return@mapNotNull null
+            val code = optionCode(question, selected)
+            if (code.isNullOrBlank()) null else QuizAnswer(question.qid, code)
+        }
+        sendSubmission()
+    }
 
-        for (i in 0 until total) {
-            val correctAns = quiz.quizList?.get(i)?.CorrectAnswer ?: ""
-            val userAns = userAnswers[i]
-            
-            // Checking like "Option 3" == "Option 3"
-            if (userAns?.trim().equals(correctAns.trim(), ignoreCase = true)) {
-                score++
+    private fun sendSubmission() {
+        val quizId = quiz.classId
+        if (quizId.isNullOrBlank()) {
+            showInfoAndClose("Quiz unavailable", "This quiz could not be submitted. Please contact your teacher.")
+            return
+        }
+        isInternalDialogShowing = true
+        submittingDialog = AlertDialog.Builder(this)
+            .setTitle("Submitting quiz")
+            .setMessage("Please wait while your answers are saved...")
+            .setCancelable(false)
+            .create()
+            .also { it.show() }
+        mainViewModel.submitQuiz(quizId, pendingAnswers)
+    }
+
+    private fun observeSubmission() {
+        mainViewModel.quizSubmitResponse.observe(this) { result ->
+            when (result) {
+                is NetworkResult.Loading -> Unit
+                is NetworkResult.Success -> {
+                    submittingDialog?.dismiss()
+                    val data = result.data ?: return@observe
+                    Toast.makeText(this, "Quiz has been submitted.", Toast.LENGTH_SHORT).show()
+                    val intent = Intent(this, QuizResultActivity::class.java)
+                    intent.putExtra("FINAL_SCORE", data.marksObtained)
+                    intent.putExtra("TOTAL_QUESTIONS", data.maxMarks)
+                    startActivity(intent)
+                    finish()
+                }
+                is NetworkResult.Error -> {
+                    submittingDialog?.dismiss()
+                    if (result.message == MainViewModel.QUIZ_ALREADY_SUBMITTED) {
+                        showInfoAndClose("Quiz already submitted", "You have already submitted this quiz.")
+                    } else {
+                        showRetryDialog(result.message ?: "Submission failed")
+                    }
+                }
             }
         }
+    }
 
-        Toast.makeText(this, "Quiz has been submitted.", Toast.LENGTH_SHORT).show()
-        
-        val intent = Intent(this, QuizResultActivity::class.java)
-        intent.putExtra("FINAL_SCORE", score)
-        intent.putExtra("TOTAL_QUESTIONS", total)
-        startActivity(intent)
-        finish()
+    private fun showRetryDialog(reason: String) {
+        isInternalDialogShowing = true
+        AlertDialog.Builder(this)
+            .setTitle("Couldn't submit quiz")
+            .setMessage("$reason. Your answers are kept on this screen. Check your connection and try again.")
+            .setPositiveButton("Retry") { _, _ -> sendSubmission() }
+            .setCancelable(false)
+            .create()
+            .show()
+    }
+
+    private fun reportViolation(incidentType: String) {
+        val quizId = quiz.classId ?: return
+        mainViewModel.reportProctoringIncident(quizId, incidentType, currentQuestionIndex + 1)
     }
 
     private fun startTimer() {
@@ -221,6 +300,10 @@ class OngoingQuizActivity : AppCompatActivity() {
     }
 
     override fun onBackPressed() {
+        if (isSubmitting || !isQuizStarted) {
+            if (!isSubmitting) finish()
+            return
+        }
         if (this::timer.isInitialized) {
             timer.cancel()
         }
@@ -230,6 +313,7 @@ class OngoingQuizActivity : AppCompatActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (isQuizStarted && !isSubmitting) {
+            reportViolation("app_switch")
             Toast.makeText(this, "Quiz forcefully submitted due to app switching/minimizing!", Toast.LENGTH_LONG).show()
             submitQuiz()
         }
@@ -238,8 +322,14 @@ class OngoingQuizActivity : AppCompatActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus && isQuizStarted && !isSubmitting && !isInternalDialogShowing) {
+            reportViolation("focus_lost")
             Toast.makeText(this, "Proctoring Warning: Please do not change windows or pull down notifications!", Toast.LENGTH_SHORT).show()
             submitQuiz()
         }
+    }
+
+    override fun onDestroy() {
+        submittingDialog?.dismiss()
+        super.onDestroy()
     }
 }

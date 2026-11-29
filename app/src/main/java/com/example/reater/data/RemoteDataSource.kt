@@ -100,8 +100,12 @@ class RemoteDataSource @Inject constructor(
         return userApi.TeacherLoginRequest(loginRequest)
     }
 
-    suspend fun submitStudentQuiz(quizResult: QuizResult): Response<Unit> {
-        return kojoStudentAPI.submitStudentQuiz(quizResult.id, quizResult)
+    suspend fun submitStudentQuiz(quizId: String, answers: List<QuizAnswer>): Response<QuizResult> {
+        return kojoStudentAPI.submitStudentQuiz(quizId, QuizSubmitRequest(answers))
+    }
+
+    suspend fun reportProctoringIncident(quizId: String, incidentType: String, questionNumber: Int): Response<Unit> {
+        return kojoStudentAPI.reportProctoringIncident(quizId, ProctoringIncidentRequest(incidentType, questionNumber))
     }
 
     suspend fun getQuizzes(queries: Map<String, String>): Response<List<Quiz>> {

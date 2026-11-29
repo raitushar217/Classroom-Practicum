@@ -26,6 +26,9 @@ data class Quiz(
     var quizname: String? = null,
 
     @SerializedName("id")
-    var classId: String? = null
+    var classId: String? = null,
+
+    @SerializedName("already_submitted")
+    var alreadySubmitted: Boolean = false
 
 ): Parcelable

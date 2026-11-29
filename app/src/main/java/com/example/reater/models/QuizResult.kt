@@ -2,32 +2,37 @@ package com.example.reater.models
 
 import com.google.gson.annotations.SerializedName
 
+data class QuizAnswer(
+    @SerializedName("question_code")
+    val questionCode: String,
+
+    @SerializedName("option_code")
+    val optionCode: String
+)
+
+data class QuizSubmitRequest(
+    @SerializedName("answers")
+    val answers: List<QuizAnswer>
+)
+
 data class QuizResult(
+    @SerializedName("marks_obtained")
+    val marksObtained: Int = 0,
 
-    @SerializedName("QuizID")
-    var id: String,
+    @SerializedName("max_marks")
+    val maxMarks: Int = 0,
 
-    @SerializedName("StudentID")
-    var studentID: String,
+    @SerializedName("correct_count")
+    val correctCount: Int = 0,
 
-    @SerializedName("ClassID")
-    var ClassID: String,
+    @SerializedName("total_questions")
+    val totalQuestions: Int = 0
+)
 
-    @SerializedName("SubjectID")
-    var SubjectID: String,
+data class ProctoringIncidentRequest(
+    @SerializedName("incident_type")
+    val incidentType: String,
 
-    @SerializedName("QuestionsCount")
-    var questionsCount: Int,
-
-    @SerializedName("ObtainedMarks")
-    var obtainedmarks:Int,
-
-    @SerializedName("CorrectlyAnsweredQuestionCount")
-    var correctlyansweredquestioncount:Int,
-
-
-    @SerializedName("MaxMarks")
-    var MaxMarks:Int,
-
-
+    @SerializedName("question_number")
+    val questionNumber: Int
 )

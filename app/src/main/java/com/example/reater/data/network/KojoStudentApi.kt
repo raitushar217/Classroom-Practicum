@@ -24,7 +24,10 @@ interface KojoStudentApi {
     suspend fun getStudentClassData(@QueryMap queries: Map<String, String>): Response<Subjects>
 
     @POST("api/quizzes/quizzes/{id}/submit_attempt/")
-    suspend fun submitStudentQuiz(@retrofit2.http.Path("id") id: String, @Body quizResult: QuizResult): Response<Unit>
+    suspend fun submitStudentQuiz(@Path("id") id: String, @Body request: QuizSubmitRequest): Response<QuizResult>
+
+    @POST("api/quizzes/quizzes/{id}/incidents/")
+    suspend fun reportProctoringIncident(@Path("id") id: String, @Body request: ProctoringIncidentRequest): Response<Unit>
 
     @GET("api/quizzes/quizzes/")
     suspend fun getQuizzes(@QueryMap queries: Map<String, String>): Response<List<Quiz>>

@@ -67,7 +67,7 @@ class AuthenticationViewModel @Inject constructor(private val repository: Reposi
         SignupStudentSafely(signupRequest)
     }
     private suspend fun SignupStudentSafely(signupRequest: SignupRequest) {
-        StudentProfileResponse.value = NetworkResult.Loading()
+        studentSignupProfile.value = NetworkResult.Loading()
 
         if (hasInternetConnection()) {
             try {
