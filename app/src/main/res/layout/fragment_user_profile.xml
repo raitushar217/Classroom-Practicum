@@ -210,7 +210,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="DATE OF BIRTH"
+                        android:text="SPECIALIZATION STREAM / TRACK"
                         android:textColor="@color/academic_indigo"
                         android:textSize="11sp"
                         android:letterSpacing="0.05" />
@@ -251,7 +251,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="ENROLLMENT YEAR"
+                        android:text="BATCH &amp; CURRENT SEMESTER"
                         android:textColor="@color/academic_indigo"
                         android:textSize="11sp"
                         android:letterSpacing="0.05" />
@@ -292,7 +292,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="SECTION / CLASS ID"
+                        android:text="BRANCH &amp; SECTION"
                         android:textColor="@color/academic_indigo"
                         android:textSize="11sp"
                         android:letterSpacing="0.05" />

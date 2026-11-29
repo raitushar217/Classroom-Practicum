@@ -71,6 +71,7 @@ class SigninFragment : Fragment() {
                     response.data?.let { data ->
                         tokenManager.saveToken(data.token)
                         tokenManager.saveUserInfo(data.user.identificationNumber, data.user.name ?: "")
+                        tokenManager.saveStudentProfile(data.user)
                     }
                     val intent = Intent(requireContext(), MainActivity::class.java)
                     startActivity(intent)

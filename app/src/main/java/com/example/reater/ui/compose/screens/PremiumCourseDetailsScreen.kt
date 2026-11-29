@@ -55,9 +55,9 @@ fun PremiumCourseDetailsScreen(
 ) {
     val tabs = remember(quizzes) {
         if (quizzes.isNotEmpty()) {
-            listOf("Posts", "Assignments", "Quiz", "Notes", "Grades", "Attendance")
+            listOf("Announcements", "Assignments", "Quiz", "Notes", "Grades", "Attendance")
         } else {
-            listOf("Posts", "Assignments", "Notes", "Grades", "Attendance")
+            listOf("Announcements", "Assignments", "Notes", "Grades", "Attendance")
         }
     }
     var selectedTabIndex by remember { mutableStateOf(0) }
@@ -218,7 +218,7 @@ fun PremiumCourseDetailsScreen(
 
             // Content based on selected tab
             when (tabs.getOrNull(selectedTabIndex)) {
-                "Posts" -> AnnouncementsContent(
+                "Announcements" -> AnnouncementsContent(
                     announcements = announcements,
                     onAnnouncementClick = onAnnouncementClick
                 )

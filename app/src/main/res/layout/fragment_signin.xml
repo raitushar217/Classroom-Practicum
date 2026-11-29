@@ -29,7 +29,7 @@
         android:layout_marginTop="5dp"
         android:backgroundTint="@color/purple_200"
         android:hint="Enrollment"
-        android:inputType="phone"
+        android:inputType="text"
         android:textColor="@color/white"
         android:textColorHint="@color/maybecyant"
         app:layout_constraintEnd_toEndOf="parent"

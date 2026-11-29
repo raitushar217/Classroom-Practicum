@@ -44,11 +44,29 @@ class DetailsActivity : AppCompatActivity() {
                 val attendanceResponse by mainViewModel.studentAttendanceResponse.observeAsState()
                 val quizzesResponse by mainViewModel.subjectQuizzesResponse.observeAsState()
 
-                val announcements = remember(noticesResponse) {
+                val announcements = remember(noticesResponse, coursework) {
                     when (val res = noticesResponse) {
                         is NetworkResult.Success -> {
                             val notices = res.data ?: emptyList()
-                            notices.map { notice ->
+                            val filteredNotices = notices.filter { notice ->
+                                val matchesTeacherId = notice.teacher.isNotBlank() && coursework.TeacherID.isNotBlank() &&
+                                        notice.teacher.equals(coursework.TeacherID, ignoreCase = true)
+                                val matchesTeacherName = notice.teacherName.isNotBlank() && coursework.TeacherName.isNotBlank() &&
+                                        (notice.teacherName.contains(coursework.TeacherName, ignoreCase = true) ||
+                                         coursework.TeacherName.contains(notice.teacherName, ignoreCase = true))
+                                val matchesAuthor = notice.author.isNotBlank() && coursework.TeacherName.isNotBlank() &&
+                                        (notice.author.contains(coursework.TeacherName, ignoreCase = true) ||
+                                         coursework.TeacherName.contains(notice.author, ignoreCase = true))
+                                val matchesSubjectCode = coursework.SubjectID.isNotBlank() && (
+                                        notice.title.contains(coursework.SubjectID, ignoreCase = true) ||
+                                        notice.description.contains(coursework.SubjectID, ignoreCase = true))
+                                val matchesSubjectName = coursework.SubjectName.isNotBlank() && (
+                                        notice.title.contains(coursework.SubjectName, ignoreCase = true) ||
+                                        notice.description.contains(coursework.SubjectName, ignoreCase = true))
+
+                                matchesTeacherId || matchesTeacherName || matchesAuthor || matchesSubjectCode || matchesSubjectName
+                            }
+                            filteredNotices.map { notice ->
                                 val authorName = when {
                                     notice.author.isNotBlank() -> notice.author
                                     notice.teacherName.isNotBlank() -> notice.teacherName

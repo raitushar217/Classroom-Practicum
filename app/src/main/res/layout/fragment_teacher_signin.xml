@@ -29,7 +29,7 @@
         android:layout_marginTop="5dp"
         android:backgroundTint="@color/colorPrimary"
         android:hint="Teacher ID"
-        android:inputType="phone"
+        android:inputType="text"
         android:textColor="?attr/colorOnSurface"
         android:textColorHint="?attr/colorOnSurfaceVariant"
         app:layout_constraintEnd_toEndOf="parent"
