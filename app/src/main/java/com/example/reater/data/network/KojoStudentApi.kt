@@ -39,6 +39,9 @@ interface KojoStudentApi {
         @Part submissionPdf: MultipartBody.Part
     ): Response<Unit>
 
+    @GET("api/assignments/submissions/")
+    suspend fun getMySubmissions(): Response<List<AssignmentSubmission>>
+
     @GET("api/grades/student/")
     suspend fun getStudentGrades(): Response<List<GradeCard>>
 
