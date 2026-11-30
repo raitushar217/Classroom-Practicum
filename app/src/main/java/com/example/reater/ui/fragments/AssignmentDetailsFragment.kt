@@ -99,7 +99,17 @@ class AssignmentDetailsFragment : Fragment() {
             getContent.launch("*/*")
         }
 
-        args.assignment.fileUri?.let { uriString ->
+        val teacherPdf = args.assignment.assignmentPdf
+        if (!teacherPdf.isNullOrBlank()) {
+            binding.textView43.visibility = View.VISIBLE
+            binding.ivUploadedImage.visibility = View.VISIBLE
+            binding.ivUploadedImage.setImageResource(com.example.reater.R.drawable.ic_baseline_insert_drive_file_24)
+            binding.ivUploadedImage.scaleType = android.widget.ImageView.ScaleType.CENTER
+            binding.ivUploadedImage.contentDescription = "Open assignment PDF"
+            binding.ivUploadedImage.setOnClickListener {
+                com.example.reater.utils.FilePreviewHelper.openFile(requireContext(), teacherPdf)
+            }
+        } else args.assignment.fileUri?.let { uriString ->
             binding.ivUploadedImage.visibility = View.VISIBLE
             binding.ivUploadedImage.setImageURI(Uri.parse(uriString))
             binding.textView43.visibility = View.VISIBLE
