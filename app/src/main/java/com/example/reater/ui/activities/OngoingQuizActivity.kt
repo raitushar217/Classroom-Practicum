@@ -3,28 +3,41 @@ package com.example.reater.ui.activities
 import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
-import android.os.CountDownTimer
-import android.widget.RadioButton
+import android.os.SystemClock
 import android.widget.Toast
+import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.navArgs
-import androidx.recyclerview.widget.LinearLayoutManager
-import com.example.reater.adapters.QuestionIndexAdapter
-import com.example.reater.databinding.ActivityOngoingQuizBinding
 import com.example.reater.models.Quiz
+import com.example.reater.ui.compose.screens.ProctoredQuizScreen
+import com.example.reater.ui.compose.theme.BackgroundLight
+import com.example.reater.ui.compose.theme.ReaterTheme
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class OngoingQuizActivity : AppCompatActivity() {
 
-    private lateinit var binding: ActivityOngoingQuizBinding
     private lateinit var quiz: Quiz
-    private val args:OngoingQuizActivityArgs by navArgs()
-    private var currentQuestionIndex = 0
-    private lateinit var timer: CountDownTimer
-    private val qadapter by lazy {QuestionIndexAdapter()}
-    private var backButtonPressed = false
+    private val args: OngoingQuizActivityArgs by navArgs()
 
-    // Track user answers (Key: Question Index, Value: Selected Option String like "Option 1")
-    private val userAnswers = mutableMapOf<Int, String>()
+    private val currentQuestionIndex = mutableIntStateOf(0)
+    private val quizStarted = mutableStateOf(false)
+    private val userAnswers = mutableStateMapOf<Int, String>()
+    private val remainingMillis = mutableLongStateOf(0L)
+    private var totalMillis = 0L
+    private var deadline = 0L
+    private var timerJob: Job? = null
+
     private var isSubmitting = false
     private var isQuizStarted = false
     private var isInternalDialogShowing = false
@@ -38,8 +51,6 @@ class OngoingQuizActivity : AppCompatActivity() {
             android.view.WindowManager.LayoutParams.FLAG_SECURE
         )
 
-        binding = ActivityOngoingQuizBinding.inflate(layoutInflater)
-        setContentView(binding.root)
         val extraQuiz = intent.getParcelableExtra<Quiz>("quiz")
         quiz = extraQuiz ?: try {
             args.quiz
@@ -47,10 +58,51 @@ class OngoingQuizActivity : AppCompatActivity() {
             Quiz()
         }
 
-        if (!quiz.quizList.isNullOrEmpty()) {
-            binding.question = quiz.quizList?.get(0)
+        val questions = quiz.quizList.orEmpty()
+        val durationMins = (quiz.quizDuration?.toLongOrNull() ?: 15L).coerceAtLeast(1L)
+        totalMillis = durationMins * 60_000L
+        remainingMillis.longValue = totalMillis
+
+        val firstQuestion = questions.firstOrNull()
+        val subjectLine = firstQuestion?.subjectName?.takeIf { it.isNotBlank() } ?: quiz.subjectId.orEmpty()
+        val quizName = quiz.quizname?.takeIf { it.isNotBlank() } ?: "Quiz"
+
+        setContent {
+            ReaterTheme {
+                if (!quizStarted.value) {
+                    Box(modifier = Modifier.fillMaxSize().background(BackgroundLight))
+                    return@ReaterTheme
+                }
+                ProctoredQuizScreen(
+                    quizName = quizName,
+                    subjectLine = subjectLine,
+                    questions = questions,
+                    currentIndex = currentQuestionIndex.intValue,
+                    answers = userAnswers,
+                    remainingMillis = remainingMillis.longValue,
+                    totalMillis = totalMillis,
+                    onSelectOption = { key -> userAnswers[currentQuestionIndex.intValue] = key },
+                    onPrevious = {
+                        if (currentQuestionIndex.intValue > 0) currentQuestionIndex.intValue--
+                    },
+                    onNext = {
+                        if (currentQuestionIndex.intValue >= questions.lastIndex) {
+                            showSubmitConfirmDialog()
+                        } else {
+                            currentQuestionIndex.intValue++
+                        }
+                    },
+                    onJumpTo = { index -> currentQuestionIndex.intValue = index }
+                )
+            }
         }
-        
+
+        if (questions.isEmpty()) {
+            Toast.makeText(this, "This quiz has no questions yet.", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
+
         showProctoringStartDialog()
     }
 
@@ -62,169 +114,100 @@ class OngoingQuizActivity : AppCompatActivity() {
         builder.setPositiveButton("Start Test") { _, _ ->
             isInternalDialogShowing = false
             isQuizStarted = true
-            setupUi()
+            quizStarted.value = true
+            startTimer()
         }
         builder.setCancelable(false)
         builder.create().show()
     }
 
-    private fun setupUi() {
-        binding.qnoRV.adapter = qadapter
-        binding.qnoRV.layoutManager = LinearLayoutManager(this)
-        val durationMins = (quiz.quizDuration?.toIntOrNull() ?: 15).coerceAtLeast(1)
-        binding.progressBar3.max = durationMins * 60000
-        
-        updateQuestionUI()
-
-        binding.previousQuestion.setOnClickListener {
-            if (currentQuestionIndex == 0) {
-                Toast.makeText(this, "This is the first question only", Toast.LENGTH_SHORT).show()
-            } else {
-                saveCurrentAnswer()
-                currentQuestionIndex--
-                updateQuestionUI()
+    private fun startTimer() {
+        deadline = SystemClock.elapsedRealtime() + totalMillis
+        timerJob = lifecycleScope.launch {
+            while (true) {
+                val left = deadline - SystemClock.elapsedRealtime()
+                remainingMillis.longValue = left.coerceAtLeast(0L)
+                if (left <= 0L) break
+                delay(250L)
             }
-        }
-
-        binding.nextQuestion.setOnClickListener {
-            saveCurrentAnswer()
-            if (currentQuestionIndex == (quiz.quizList?.size ?: 0) - 1) {
-                showSubmitConfirmDialog()
-            } else {
-                currentQuestionIndex++
-                updateQuestionUI()
+            if (!isSubmitting) {
+                Toast.makeText(this@OngoingQuizActivity, "Time's up!", Toast.LENGTH_SHORT).show()
+                submitQuiz()
             }
-        }
-
-        startTimer()
-    }
-
-    private fun saveCurrentAnswer() {
-        val selectedId = binding.radioGroup.checkedRadioButtonId
-        if (selectedId != -1) {
-            val userAns = when (selectedId) {
-                binding.radioButton1.id -> "Option 1"
-                binding.radioButton2.id -> "Option 2"
-                binding.radioButton3.id -> "Option 3"
-                binding.radioButton4.id -> "Option 4"
-                else -> ""
-            }
-            userAnswers[currentQuestionIndex] = userAns
-        } else {
-            // Remove entry if user cleared the choice (optional)
-            userAnswers.remove(currentQuestionIndex)
-        }
-    }
-
-    private fun updateQuestionUI() {
-        binding.question = quiz.quizList?.get(currentQuestionIndex)
-        binding.radioGroup.clearCheck() // Clear selected radio button naturally
-
-        // Restore previous answer if they revisit the question
-        val previousAnswer = userAnswers[currentQuestionIndex]
-        if (previousAnswer != null) {
-            when (previousAnswer) {
-                "Option 1" -> binding.radioButton1.isChecked = true
-                "Option 2" -> binding.radioButton2.isChecked = true
-                "Option 3" -> binding.radioButton3.isChecked = true
-                "Option 4" -> binding.radioButton4.isChecked = true
-            }
-        }
-        
-        if (currentQuestionIndex == (quiz.quizList?.size ?: 0) - 1) {
-            binding.nextQuestion.text = "Submit Quiz"
-        } else {
-            binding.nextQuestion.text = "Next Question"
         }
     }
 
     private fun showSubmitConfirmDialog() {
+        val total = quiz.quizList.orEmpty().size
+        val unanswered = total - userAnswers.size
+        val message = if (unanswered > 0) {
+            "You have answered ${userAnswers.size} of $total questions. $unanswered unanswered will get no marks.\n\nSubmit the test?"
+        } else {
+            "You have answered all $total questions.\n\nSubmit the test?"
+        }
         isInternalDialogShowing = true
         val builder = AlertDialog.Builder(this)
         builder.setTitle("Submit Test?")
-        builder.setMessage("Are you sure you want to submit the test?")
-        builder.setPositiveButton("Yes") { _, _ ->
+        builder.setMessage(message)
+        builder.setPositiveButton("Submit") { _, _ ->
             isInternalDialogShowing = false
             submitQuiz()
         }
-        builder.setNegativeButton("No") { dialog, _ ->
+        builder.setNegativeButton("Keep answering") { dialog, _ ->
             isInternalDialogShowing = false
             dialog.dismiss()
         }
+        builder.setOnCancelListener { isInternalDialogShowing = false }
         builder.create().show()
     }
 
     private fun submitQuiz() {
+        if (isSubmitting) return
         isSubmitting = true
-        if (this::timer.isInitialized) {
-            timer.cancel()
-        }
-        saveCurrentAnswer() // Ensure last action is captured
+        timerJob?.cancel()
 
         var score = 0
-        val total = quiz.quizList?.size ?: 0
-
-        for (i in 0 until total) {
-            val correctAns = quiz.quizList?.get(i)?.CorrectAnswer ?: ""
-            val userAns = userAnswers[i]
-            
-            // Checking like "Option 3" == "Option 3"
-            if (userAns?.trim().equals(correctAns.trim(), ignoreCase = true)) {
+        val questions = quiz.quizList.orEmpty()
+        questions.forEachIndexed { index, question ->
+            val userAns = userAnswers[index]
+            if (userAns?.trim().equals(question.CorrectAnswer.trim(), ignoreCase = true)) {
                 score++
             }
         }
 
         Toast.makeText(this, "Quiz has been submitted.", Toast.LENGTH_SHORT).show()
-        
+
         val intent = Intent(this, QuizResultActivity::class.java)
         intent.putExtra("FINAL_SCORE", score)
-        intent.putExtra("TOTAL_QUESTIONS", total)
+        intent.putExtra("TOTAL_QUESTIONS", questions.size)
         startActivity(intent)
         finish()
     }
 
-    private fun startTimer() {
-        val durationMins = (quiz.quizDuration?.toLongOrNull() ?: 15L).coerceAtLeast(1L)
-        timer = object : CountDownTimer(durationMins * 60000, 1000) { // Convert minutes to milliseconds
-            override fun onTick(millisUntilFinished: Long) {
-                binding.progressBar3.progress = millisUntilFinished.toInt()
-                val totalSecondsLeft = millisUntilFinished / 1000
-                val minutesLeft = totalSecondsLeft / 60
-                val secondsLeft = totalSecondsLeft % 60
-                binding.editTextTime.text = "${minutesLeft}:${String.format("%02d", secondsLeft)}" // Format seconds to always display 2 digits
-            }
-
-            override fun onFinish() {
-                Toast.makeText(this@OngoingQuizActivity, "Time's up!", Toast.LENGTH_SHORT).show()
-                submitQuiz() // Auto-submit when time finishes
-            }
-        }
-        timer.start()
-    }
-
-    private fun showAlertDialog() {
+    private fun showLeaveDialog() {
         isInternalDialogShowing = true
         val builder = AlertDialog.Builder(this)
         builder.setTitle("Submit Quiz?")
-        builder.setMessage("Are you sure you want to leave? This action will forcefully submit your active quiz.")
+        builder.setMessage("Are you sure you want to leave? This action will forcefully submit your active quiz. The timer keeps running.")
         builder.setPositiveButton("Submit") { _, _ ->
             isInternalDialogShowing = false
             submitQuiz()
         }
         builder.setNegativeButton("Cancel") { dialog, _ ->
             isInternalDialogShowing = false
-            dialog.dismiss() 
-            startTimer() 
+            dialog.dismiss()
         }
-        builder.setCancelable(false) 
+        builder.setCancelable(false)
         builder.create().show()
     }
 
+    @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (this::timer.isInitialized) {
-            timer.cancel()
+        if (!isQuizStarted || isSubmitting) {
+            super.onBackPressed()
+            return
         }
-        showAlertDialog()
+        showLeaveDialog()
     }
 
     override fun onUserLeaveHint() {
