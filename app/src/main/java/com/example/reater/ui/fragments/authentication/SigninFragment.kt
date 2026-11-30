@@ -51,9 +51,6 @@ class SigninFragment : Fragment() {
         applyRole(isStudent = binding.roleTabs.selectedTabPosition != 1)
 
         binding.signInButton.setOnClickListener { doLogin() }
-        binding.createAccountLink.setOnClickListener {
-            findNavController().navigate(R.id.action_signinFragment_to_signUpFragment)
-        }
         binding.adminPortalLink.setOnClickListener {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://iiituna-backend.onrender.com/admin")))
@@ -79,7 +76,6 @@ class SigninFragment : Fragment() {
         binding.identifierLabel.text = if (isStudent) "Enrollment Number" else "Faculty ID"
         binding.emailEditText.hint = if (isStudent) "e.g. 22114" else "e.g. T104"
         binding.signInButton.text = if (isStudent) "Sign In as Student" else "Sign In as Faculty"
-        binding.createAccountRow.visibility = if (isStudent) View.VISIBLE else View.GONE
     }
 
     private fun doLogin() {

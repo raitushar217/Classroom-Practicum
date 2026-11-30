@@ -188,32 +188,6 @@
                         android:indeterminateTint="@color/white"
                         android:visibility="invisible" />
                 </FrameLayout>
-
-                <LinearLayout
-                    android:id="@+id/create_account_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="18dp"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Don\'t have an account yet?"
-                        android:textColor="@color/academic_text_secondary"
-                        android:textSize="13sp" />
-
-                    <TextView
-                        android:id="@+id/create_account_link"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/mazzardbold"
-                        android:padding="4dp"
-                        android:text="Create an account"
-                        android:textColor="@color/auth_navy"
-                        android:textSize="13sp" />
-                </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
