@@ -1,6 +1,8 @@
 package com.example.reater.ui.fragments.authentication
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
@@ -51,6 +53,13 @@ class SigninFragment : Fragment() {
         binding.signInButton.setOnClickListener { doLogin() }
         binding.createAccountLink.setOnClickListener {
             findNavController().navigate(R.id.action_signinFragment_to_signUpFragment)
+        }
+        binding.adminPortalLink.setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://iiituna-backend.onrender.com/admin")))
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(requireContext(), "No browser found to open the admin portal", Toast.LENGTH_SHORT).show()
+            }
         }
         return binding.root
     }
