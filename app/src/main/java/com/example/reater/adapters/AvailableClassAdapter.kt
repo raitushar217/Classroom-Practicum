@@ -38,7 +38,13 @@ class AvailableClassAdapter(
 
             if (!item.streamName.isNullOrEmpty()) {
                 binding.streamBadge.visibility = View.VISIBLE
-                val formattedStream = item.streamName.replace("_", "/")
+                val formattedStream = when (item.streamName.uppercase()) {
+                    "AI_ML" -> "AI/ML"
+                    "VLSI" -> "VLSI"
+                    else -> item.streamName.split("_").joinToString(" ") { part ->
+                        part.lowercase().replaceFirstChar { it.titlecase() }
+                    }
+                }
                 binding.streamBadge.text = "$formattedStream Stream"
             } else {
                 binding.streamBadge.visibility = View.GONE
