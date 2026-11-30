@@ -30,6 +30,7 @@ class DetailsActivity : AppCompatActivity() {
 
         mainViewModel.fetchNotices()
         mainViewModel.getStudentAssignments()
+        mainViewModel.fetchMySubmissions()
         mainViewModel.fetchStudyMaterials(coursework.SubjectID)
         mainViewModel.fetchStudentGrades()
         mainViewModel.fetchStudentAttendance()
@@ -37,12 +38,22 @@ class DetailsActivity : AppCompatActivity() {
 
         setContent {
             ReaterTheme {
-                val noticesResponse by mainViewModel.noticesResponse.observeAsState()
-                val assignmentsResponse by mainViewModel.studentAssignments.observeAsState()
-                val filesResponse by mainViewModel.studyMaterialsResponse.observeAsState()
-                val gradesResponse by mainViewModel.studentGradesResponse.observeAsState()
-                val attendanceResponse by mainViewModel.studentAttendanceResponse.observeAsState()
-                val quizzesResponse by mainViewModel.subjectQuizzesResponse.observeAsState()
+                val noticesResponse = settledResult(mainViewModel.noticesResponse.observeAsState().value)
+                val assignmentsResponse = settledResult(mainViewModel.studentAssignments.observeAsState().value)
+                val submissionsResponse = settledResult(mainViewModel.mySubmissionsResponse.observeAsState().value)
+                val filesResponse = settledResult(mainViewModel.studyMaterialsResponse.observeAsState().value)
+                val gradesResponse = settledResult(mainViewModel.studentGradesResponse.observeAsState().value)
+                val attendanceResponse = settledResult(mainViewModel.studentAttendanceResponse.observeAsState().value)
+                val quizzesResponse = settledResult(mainViewModel.subjectQuizzesResponse.observeAsState().value)
+
+                val loadingTabs = buildSet {
+                    if (noticesResponse == null) add("Announcements")
+                    if (assignmentsResponse == null || submissionsResponse == null) add("Assignments")
+                    if (quizzesResponse == null) add("Quiz")
+                    if (filesResponse == null) add("Notes")
+                    if (gradesResponse == null) add("Grades")
+                    if (attendanceResponse == null) add("Attendance")
+                }
 
                 val announcements = remember(noticesResponse, coursework) {
                     when (val res = noticesResponse) {
@@ -102,6 +113,15 @@ class DetailsActivity : AppCompatActivity() {
                     }
                 }
 
+                val latestSubmissions = remember(submissionsResponse) {
+                    when (val res = submissionsResponse) {
+                        is NetworkResult.Success -> (res.data ?: emptyList())
+                            .groupBy { it.assignmentId }
+                            .mapValues { (_, subs) -> subs.maxBy { it.id } }
+                        else -> emptyMap()
+                    }
+                }
+
                 val studyMaterials = remember(filesResponse) {
                     when (val res = filesResponse) {
                         is NetworkResult.Success -> res.data ?: emptyList()
@@ -144,19 +164,14 @@ class DetailsActivity : AppCompatActivity() {
                     coursework = coursework,
                     announcements = announcements,
                     assignments = assignments,
+                    assignmentSubmissions = latestSubmissions,
                     studyMaterials = studyMaterials,
                     quizzes = quizzes,
                     gradeCard = subjectGrade,
                     attendance = subjectAttendance,
+                    loadingTabs = loadingTabs,
                     onBackClick = {
                         finish()
-                    },
-                    onAnnouncementClick = { announcement ->
-                        Toast.makeText(
-                            this@DetailsActivity,
-                            announcement.author,
-                            Toast.LENGTH_SHORT
-                        ).show()
                     },
                     onAssignmentSubmit = { assignment, file ->
                         val assignmentId = assignment.assignmentid ?: "1"
@@ -188,9 +203,21 @@ class DetailsActivity : AppCompatActivity() {
         super.onResume()
         mainViewModel.fetchNotices()
         mainViewModel.getStudentAssignments()
+        mainViewModel.fetchMySubmissions()
         mainViewModel.fetchStudyMaterials(args.coursework.SubjectID)
         mainViewModel.fetchStudentGrades()
         mainViewModel.fetchStudentAttendance()
         mainViewModel.fetchSubjectQuizzes(args.coursework.SubjectID)
     }
+}
+
+@Composable
+private fun <T> settledResult(latest: NetworkResult<T>?): NetworkResult<T>? {
+    var settled by remember { mutableStateOf(latest?.takeIf { it !is NetworkResult.Loading }) }
+    LaunchedEffect(latest) {
+        if (latest != null && latest !is NetworkResult.Loading) {
+            settled = latest
+        }
+    }
+    return settled
 }

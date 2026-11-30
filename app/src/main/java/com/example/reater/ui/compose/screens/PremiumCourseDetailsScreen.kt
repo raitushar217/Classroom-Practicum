@@ -1,6 +1,7 @@
 package com.example.reater.ui.compose.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,7 +18,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import android.net.Uri
 import android.widget.Toast
@@ -26,6 +37,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import com.example.reater.models.Announcement
 import com.example.reater.models.Assignment
+import com.example.reater.models.AssignmentSubmission
 import com.example.reater.models.Coursework
 import com.example.reater.models.AssessmentItem
 import com.example.reater.models.GradeCard
@@ -42,10 +54,12 @@ fun PremiumCourseDetailsScreen(
     coursework: Coursework,
     announcements: List<Announcement>,
     assignments: List<Assignment> = emptyList(),
+    assignmentSubmissions: Map<String, AssignmentSubmission> = emptyMap(),
     studyMaterials: List<StudyMaterial> = emptyList(),
     quizzes: List<Quiz> = emptyList(),
     gradeCard: GradeCard? = null,
     attendance: StudentAttendanceSummary? = null,
+    loadingTabs: Set<String> = emptySet(),
     onBackClick: () -> Unit,
     onAnnouncementClick: (Announcement) -> Unit = {},
     onAssignmentSubmit: (Assignment, File) -> Unit = { _, _ -> },
@@ -53,12 +67,8 @@ fun PremiumCourseDetailsScreen(
     onQuizClick: (Quiz) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val tabs = remember(quizzes) {
-        if (quizzes.isNotEmpty()) {
-            listOf("Announcements", "Assignments", "Quiz", "Notes", "Grades", "Attendance")
-        } else {
-            listOf("Announcements", "Assignments", "Notes", "Grades", "Attendance")
-        }
+    val tabs = remember {
+        listOf("Announcements", "Assignments", "Quiz", "Notes", "Grades", "Attendance")
     }
     var selectedTabIndex by remember { mutableStateOf(0) }
     // Ensure index is within range if tabs change
@@ -87,70 +97,44 @@ fun PremiumCourseDetailsScreen(
                         )
                     )
             ) {
-                Column(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 24.dp, end = 24.dp, top = 48.dp, bottom = 32.dp)
+                        .padding(start = 16.dp, end = 20.dp, top = 16.dp, bottom = 32.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Back button
-                    IconButton(
-                        onClick = onBackClick,
+                    Box(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.2f))
+                            .clickable(onClick = onBackClick),
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
                             contentDescription = "Back",
-                            tint = Color.White
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    // Subject ID Badge
-                    Surface(
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)),
-                        color = Color.White.copy(alpha = 0.25f)
-                    ) {
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = coursework.SubjectID,
-                            style = MaterialTheme.typography.labelLarge,
+                            text = coursework.SubjectName,
+                            style = MaterialTheme.typography.titleLarge,
                             color = Color.White,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Subject Name
-                    Text(
-                        text = coursework.SubjectName,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Teacher Name
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Person,
-                            contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.9f),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = coursework.TeacherName,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color.White.copy(alpha = 0.9f),
-                            fontWeight = FontWeight.Medium
+                            text = "${coursework.SubjectID}  •  ${coursework.TeacherName}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -168,9 +152,10 @@ fun PremiumCourseDetailsScreen(
             ) {
                 ScrollableTabRow(
                     selectedTabIndex = selectedTabIndex,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     containerColor = Color.Transparent,
                     contentColor = PrimaryBlue,
-                    edgePadding = 12.dp,
+                    edgePadding = 4.dp,
                     indicator = { tabPositions ->
                         if (selectedTabIndex < tabPositions.size) {
                             Box(
@@ -217,13 +202,17 @@ fun PremiumCourseDetailsScreen(
             }
 
             // Content based on selected tab
-            when (tabs.getOrNull(selectedTabIndex)) {
+            val selectedTab = tabs.getOrNull(selectedTabIndex)
+            if (selectedTab in loadingTabs) {
+                LoadingPlaceholder()
+            } else when (selectedTab) {
                 "Announcements" -> AnnouncementsContent(
                     announcements = announcements,
                     onAnnouncementClick = onAnnouncementClick
                 )
                 "Assignments" -> AssignmentsContent(
                     assignments = assignments,
+                    submissions = assignmentSubmissions,
                     onAssignmentSubmit = onAssignmentSubmit
                 )
                 "Quiz" -> QuizzesContent(
@@ -254,6 +243,7 @@ fun PremiumCourseDetailsScreen(
 @Composable
 private fun AssignmentsContent(
     assignments: List<Assignment>,
+    submissions: Map<String, AssignmentSubmission>,
     onAssignmentSubmit: (Assignment, File) -> Unit
 ) {
     if (assignments.isEmpty()) {
@@ -271,6 +261,7 @@ private fun AssignmentsContent(
             items(assignments) { assignment ->
                 AssignmentCard(
                     assignment = assignment,
+                    submission = submissions[assignment.assignmentid],
                     onSubmitClick = { file ->
                         onAssignmentSubmit(assignment, file)
                     }
@@ -283,6 +274,7 @@ private fun AssignmentsContent(
 @Composable
 private fun AssignmentCard(
     assignment: Assignment,
+    submission: AssignmentSubmission?,
     onSubmitClick: (File) -> Unit
 ) {
     val context = LocalContext.current
@@ -368,66 +360,158 @@ private fun AssignmentCard(
                 )
             }
 
-            if (selectedFileName != null) {
-                Spacer(modifier = Modifier.height(10.dp))
+            if (!assignment.assignmentPdf.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(12.dp))
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = PrimaryBlueLight.copy(alpha = 0.1f),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            com.example.reater.utils.FilePreviewHelper.openFile(context, assignment.assignmentPdf)
+                        }
                 ) {
-                    Text(
-                        text = "Selected: $selectedFileName",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = PrimaryBlue,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.PictureAsPdf,
+                            contentDescription = null,
+                            tint = PrimaryBlue,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "Assignment PDF",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PrimaryBlue,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = "Open",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = PrimaryBlue,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                OutlinedButton(
-                    onClick = { filePickerLauncher.launch("application/pdf") },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.AttachFile,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (selectedFileName != null) "Change" else "Attach PDF",
-                        maxLines = 1
-                    )
+            if (submission != null) {
+                Spacer(modifier = Modifier.height(16.dp))
+                SubmissionStatus(submission)
+            } else {
+                if (selectedFileName != null) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = PrimaryBlueLight.copy(alpha = 0.1f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Selected: $selectedFileName",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PrimaryBlue,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
+                    }
                 }
 
-                Button(
-                    onClick = {
-                        preparedFile?.let { file ->
-                            onSubmitClick(file)
-                        } ?: run {
-                            Toast.makeText(context, "Attach a PDF first", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Upload,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                    OutlinedButton(
+                        onClick = { filePickerLauncher.launch("application/pdf") },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.AttachFile,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (selectedFileName != null) "Change" else "Attach PDF",
+                            maxLines = 1
+                        )
+                    }
+
+                    Button(
+                        onClick = {
+                            preparedFile?.let { file ->
+                                onSubmitClick(file)
+                            } ?: run {
+                                Toast.makeText(context, "Attach a PDF first", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = PrimaryBlue)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Upload,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(text = "Submit")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SubmissionStatus(submission: AssignmentSubmission) {
+    val graded = submission.marks != null
+    val date = submission.submittedAt.take(10)
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = Color(0xFFECFDF5),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.CheckCircle,
+                contentDescription = null,
+                tint = SuccessGreen,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (graded) "Graded: ${submission.marks} / ${submission.totalMarks ?: 100}" else "Submitted",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = SuccessGreen,
+                    fontWeight = FontWeight.Bold
+                )
+                if (date.isNotBlank()) {
+                    Text(
+                        text = "Submitted on $date",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = "Submit")
+                }
+                if (graded && submission.feedback.isNotBlank()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = submission.feedback,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextPrimary
+                    )
                 }
             }
         }
@@ -1247,13 +1331,18 @@ private fun AttendanceContent(
                                         text = if (isShortage) "⚠️ Attendance Shortage Warning" else "✅ Eligible for Exams (Safe)",
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
-                                        color = statusColor
+                                        color = statusColor,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(end = 12.dp)
                                     )
                                     Text(
                                         text = "${attendance.attendedLectures} / ${attendance.totalLectures} Lectures",
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = TextPrimary
+                                        color = TextPrimary,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
@@ -1298,7 +1387,11 @@ private fun AttendanceContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp)
+                        ) {
                             Text(
                                 text = session.slot,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -1345,4 +1438,84 @@ private fun Modifier.tabIndicatorOffset(
         .wrapContentSize(Alignment.BottomStart)
         .offset(x = currentTabPosition.left)
         .width(currentTabPosition.width)
+}
+
+@Composable
+private fun LoadingPlaceholder() {
+    val transition = rememberInfiniteTransition(label = "shimmer")
+    val shift by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1100, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "shimmerShift"
+    )
+    val shimmer = Brush.linearGradient(
+        colors = listOf(Color(0xFFE2E8F0), BackgroundLight, Color(0xFFE2E8F0)),
+        start = Offset(x = -600f + 1800f * shift, y = 0f),
+        end = Offset(x = 1800f * shift, y = 0f)
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp, vertical = 16.dp)
+            .semantics { contentDescription = "Loading" },
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        repeat(3) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = CardBackground)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(shimmer)
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.6f)
+                                    .height(14.dp)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(shimmer)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.35f)
+                                    .height(10.dp)
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(shimmer)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(shimmer)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.8f)
+                            .height(10.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(shimmer)
+                    )
+                }
+            }
+        }
+    }
 }

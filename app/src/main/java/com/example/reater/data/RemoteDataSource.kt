@@ -122,6 +122,10 @@ class RemoteDataSource @Inject constructor(
         return kojoStudentAPI.turninAssignment(idPart, filePart)
     }
 
+    suspend fun getMySubmissions(): Response<List<com.example.reater.models.AssignmentSubmission>> {
+        return kojoStudentAPI.getMySubmissions()
+    }
+
     suspend fun getStudentGrades(): Response<List<GradeCard>> {
         return kojoStudentAPI.getStudentGrades()
     }

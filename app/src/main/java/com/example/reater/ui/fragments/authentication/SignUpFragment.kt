@@ -6,16 +6,12 @@ import androidx.fragment.app.Fragment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.lifecycle.ViewModelProvider
-import com.example.reater.R
+import androidx.navigation.fragment.findNavController
 import com.example.reater.databinding.FragmentSignUpBinding
-import com.example.reater.models.LoginResponse
 import com.example.reater.models.SignupRequest
-import com.example.reater.models.Student
 import com.example.reater.ui.activities.MainActivity
-import com.example.reater.utils.Constants.Companion.DEGREE_MAP
 import com.example.reater.utils.NetworkResult
 import com.example.reater.utils.TokenManager
 import com.example.reater.viewmodels.AuthenticationViewModel
@@ -28,6 +24,7 @@ class SignUpFragment : Fragment() {
     private val binding get() = _binding!!
 
     private lateinit var authenticationViewModel: AuthenticationViewModel
+    private var awaitingSignup = false
 
     @Inject
     lateinit var tokenManager: TokenManager
@@ -42,41 +39,22 @@ class SignUpFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View? {
         _binding = FragmentSignUpBinding.inflate(inflater, container, false)
-        //binding.progressBar2.visibility=View.INVISIBLE
-        ArrayAdapter.createFromResource(
-            requireContext(),
-            R.array.Degree_Names,
-            android.R.layout.simple_spinner_item
-        ).also { adapter ->
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            binding.spinner.adapter = adapter
-        }
+        binding.progressBar2.visibility = View.INVISIBLE
 
-        ArrayAdapter.createFromResource(
-            requireContext(),
-            R.array.Class_Names,
-            android.R.layout.simple_spinner_item
-        ).also { adapter ->
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-            binding.classIdSpinner.adapter = adapter
-        }
+        binding.signInLink.setOnClickListener { findNavController().navigateUp() }
 
         binding.submit.setOnClickListener {
-            val enrolmentNumber = binding.EnrollmentNumbersignup.text.toString()
+            val enrolmentNumber = binding.EnrollmentNumbersignup.text.toString().trim()
             val password = binding.PasswordSignup.text.toString()
-            val enrolmentYear = binding.EnrollmentYearSignup.text.toString()
-            val fullname = binding.FullNameSignupValue.text.toString()
-            val dob = binding.editTextDate.date.toString()
-            val phone = binding.PhoneNumber.text.toString()
-            var degreename = binding.spinner.selectedItem.toString()
-            var classid=binding.classIdSpinner.selectedItem.toString()
-            var email=binding.EmailSignupValue.text.toString()
+            val enrolmentYear = binding.EnrollmentYearSignup.text.toString().trim()
+            val fullname = binding.FullNameSignupValue.text.toString().trim()
+            val classid = binding.classIdSpinner.text.toString().trim()
 
-            if (enrolmentNumber.isNotEmpty() && password.isNotEmpty()&& enrolmentYear.isNotEmpty() && fullname.isNotEmpty() && dob.isNotEmpty() && phone.isNotEmpty()) {
+            if (enrolmentNumber.isNotEmpty() && password.isNotEmpty() && enrolmentYear.isNotEmpty() && fullname.isNotEmpty() && classid.isNotEmpty()) {
                 val names = fullname.split(" ")
                 val firstName = names.firstOrNull() ?: ""
                 val lastName = if (names.size > 1) names.drop(1).joinToString(" ") else ""
-                
+
                 val signupRequest = SignupRequest(
                     Enrollment = enrolmentNumber,
                     password = password,
@@ -95,34 +73,42 @@ class SignUpFragment : Fragment() {
         return binding.root
     }
 
-    private fun sendStudentSignupRequest(signupRequest: SignupRequest) {
-        authenticationViewModel.signupStudent(signupRequest)
-        showToast("Sending signup request...")
-        authenticationViewModel.studentSignupProfile.observe(viewLifecycleOwner,{response->
-            when (response){
-                is NetworkResult.Loading->{
-                    //binding.progressBar2.visibility=View.VISIBLE
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        authenticationViewModel.studentSignupProfile.observe(viewLifecycleOwner) { response ->
+            if (!awaitingSignup) return@observe
+            when (response) {
+                is NetworkResult.Loading -> {
+                    binding.progressBar2.visibility = View.VISIBLE
+                    binding.submit.isEnabled = false
                 }
 
-                is NetworkResult.Error->{
-                    //binding.progressBar2.visibility=View.INVISIBLE
-                    Toast.makeText(requireContext(),"Error Connecting to Server",Toast.LENGTH_SHORT).show()
+                is NetworkResult.Error -> {
+                    awaitingSignup = false
+                    binding.progressBar2.visibility = View.INVISIBLE
+                    binding.submit.isEnabled = true
+                    Toast.makeText(requireContext(), "Error Connecting to Server", Toast.LENGTH_SHORT).show()
                 }
 
-                is NetworkResult.Success->{
-                    //binding.progressBar2.visibility=View.INVISIBLE
-                    Toast.makeText(requireContext(),"Successfully Logged In ",Toast.LENGTH_SHORT).show()
-                    tokenManager.saveToken(response.data!!.token)
-                    var intent= Intent(requireContext(), MainActivity::class.java)
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                is NetworkResult.Success -> {
+                    awaitingSignup = false
+                    binding.progressBar2.visibility = View.INVISIBLE
+                    binding.submit.isEnabled = true
+                    val data = response.data ?: return@observe
+                    Toast.makeText(requireContext(), "Successfully Logged In ", Toast.LENGTH_SHORT).show()
+                    tokenManager.saveToken(data.token)
+                    val intent = Intent(requireContext(), MainActivity::class.java)
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                     startActivity(intent)
-
-
+                    requireActivity().finish()
                 }
             }
+        }
+    }
 
-        })
-
+    private fun sendStudentSignupRequest(signupRequest: SignupRequest) {
+        awaitingSignup = true
+        authenticationViewModel.signupStudent(signupRequest)
     }
 
     private fun showToast(message: String) {

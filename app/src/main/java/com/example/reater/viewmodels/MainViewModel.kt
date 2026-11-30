@@ -235,12 +235,35 @@ class MainViewModel @Inject constructor(
 
     private suspend fun turninAssignment(assignmentId: String, pdfFile: File) {
         if (hasInternetConnection()) {
-            val response = repository.remote.turninAssignment(assignmentId, pdfFile)
-            if (response.isSuccessful) {
-                Toast.makeText(getApplication(), "Successfully submitted", Toast.LENGTH_SHORT).show()
+            try {
+                val response = repository.remote.turninAssignment(assignmentId, pdfFile)
+                if (response.isSuccessful) {
+                    Toast.makeText(getApplication(), "Successfully submitted", Toast.LENGTH_SHORT).show()
+                    fetchMySubmissions()
+                } else {
+                    Toast.makeText(getApplication(), "Submission failed (${response.code()}). Please try again.", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                Toast.makeText(getApplication(), "Could not reach the server. Please try again.", Toast.LENGTH_SHORT).show()
             }
         } else {
             Toast.makeText(getApplication(), "Cannot submit without internet connection", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val mySubmissionsResponse: MutableLiveData<NetworkResult<List<AssignmentSubmission>>> = MutableLiveData()
+
+    fun fetchMySubmissions() = viewModelScope.launch {
+        mySubmissionsResponse.value = NetworkResult.Loading()
+        if (hasInternetConnection()) {
+            try {
+                val response = repository.remote.getMySubmissions()
+                mySubmissionsResponse.value = handleApiResponse(response)
+            } catch (e: Exception) {
+                mySubmissionsResponse.value = NetworkResult.Error("Error connecting to the API")
+            }
+        } else {
+            mySubmissionsResponse.value = NetworkResult.Error("No internet connection")
         }
     }
 

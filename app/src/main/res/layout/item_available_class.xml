@@ -31,21 +31,18 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
-            android:layout_marginEnd="8dp"
             android:textColor="?attr/colorOnSurface"
             android:textSize="17sp"
             android:textStyle="bold"
-            app:layout_constraintEnd_toStartOf="@+id/registerButton"
+            app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toEndOf="@+id/classColorIndicator"
             app:layout_constraintTop_toTopOf="parent"
-            tools:text="Mathematics" />
+            tools:text="Foundations of AI &amp; Machine Learning" />
 
         <TextView
             android:id="@+id/subjectCodeBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:layout_marginTop="4dp"
             android:background="@drawable/rounded_corner_subdetail"
             android:backgroundTint="?attr/colorPrimaryContainer"
             android:paddingHorizontal="8dp"
@@ -53,27 +50,20 @@
             android:textColor="?attr/colorOnPrimaryContainer"
             android:textSize="12sp"
             android:textStyle="bold"
-            app:layout_constraintStart_toEndOf="@+id/classColorIndicator"
-            app:layout_constraintTop_toBottomOf="@+id/subjectNameText"
-            tools:text="SUB1" />
+            tools:text="CS502" />
 
         <TextView
             android:id="@+id/creditsText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp"
-            app:layout_constraintBottom_toBottomOf="@+id/subjectCodeBadge"
-            app:layout_constraintStart_toEndOf="@+id/subjectCodeBadge"
-            app:layout_constraintTop_toTopOf="@+id/subjectCodeBadge"
-            tools:text="4 Credits • 1st Sem" />
+            tools:text="3 Credits • 5th Semester" />
 
         <TextView
             android:id="@+id/streamBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
             android:background="@drawable/rounded_corner_subdetail"
             android:backgroundTint="#2E7D32"
             android:paddingHorizontal="8dp"
@@ -82,39 +72,52 @@
             android:textSize="11sp"
             android:textStyle="bold"
             android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="@+id/creditsText"
-            app:layout_constraintStart_toEndOf="@+id/creditsText"
-            app:layout_constraintTop_toTopOf="@+id/creditsText"
-            tools:text="AI/ML Track"
+            tools:text="AI/ML Stream"
             tools:visibility="visible" />
+
+        <androidx.constraintlayout.helper.widget.Flow
+            android:id="@+id/metaFlow"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="6dp"
+            app:constraint_referenced_ids="subjectCodeBadge,creditsText,streamBadge"
+            app:flow_horizontalBias="0"
+            app:flow_horizontalGap="8dp"
+            app:flow_horizontalStyle="packed"
+            app:flow_verticalAlign="center"
+            app:flow_verticalGap="6dp"
+            app:flow_wrapMode="chain"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@+id/classColorIndicator"
+            app:layout_constraintTop_toBottomOf="@+id/subjectNameText" />
 
         <TextView
             android:id="@+id/teacherNameText"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
-            android:layout_marginTop="8dp"
-            android:layout_marginEnd="8dp"
-            android:drawablePadding="6dp"
+            android:layout_marginEnd="12dp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="13sp"
-            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintBottom_toBottomOf="@+id/registerButton"
             app:layout_constraintEnd_toStartOf="@+id/registerButton"
             app:layout_constraintStart_toEndOf="@+id/classColorIndicator"
-            app:layout_constraintTop_toBottomOf="@+id/subjectCodeBadge"
-            tools:text="Teacher: Dr. John Doe (111)" />
+            app:layout_constraintTop_toTopOf="@+id/registerButton"
+            tools:text="Teacher: Sudhir Sharma" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/registerButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
             android:text="Register"
             android:textAllCaps="false"
             android:textSize="13sp"
             app:cornerRadius="12dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toBottomOf="@+id/metaFlow" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>

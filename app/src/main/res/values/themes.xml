@@ -65,4 +65,92 @@
         <item name="android:textSize">11sp</item>
         <item name="fontFamily">sans-serif</item>
     </style>
+
+    <!-- Academic Portal auth screens -->
+    <style name="Theme.Reater.Auth" parent="Theme.Reater">
+        <item name="android:windowBackground">@color/auth_bg</item>
+        <item name="android:statusBarColor" tools:targetApi="m">@color/auth_bg</item>
+        <item name="android:windowLightStatusBar" tools:targetApi="m">true</item>
+    </style>
+
+    <!-- Keeps Material3 from tinting elevated cards with colorPrimary -->
+    <style name="ThemeOverlay.Auth.Card" parent="">
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
+    <style name="Auth.FieldLabel" parent="Widget.AppCompat.TextView">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textColor">@color/academic_text_secondary</item>
+        <item name="android:fontFamily">@font/mazzardbold</item>
+        <item name="android:layout_marginBottom">6dp</item>
+    </style>
+
+    <style name="Auth.TextInputLayout" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="hintEnabled">false</item>
+        <item name="boxStrokeColor">@color/auth_box_stroke</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="boxBackgroundColor">@color/white</item>
+        <item name="boxCornerRadiusTopStart">10dp</item>
+        <item name="boxCornerRadiusTopEnd">10dp</item>
+        <item name="boxCornerRadiusBottomStart">10dp</item>
+        <item name="boxCornerRadiusBottomEnd">10dp</item>
+        <item name="startIconTint">@color/academic_text_muted</item>
+        <item name="endIconTint">@color/academic_text_muted</item>
+    </style>
+
+    <style name="Auth.TextInputLayout.Dropdown" parent="Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
+        <item name="hintEnabled">false</item>
+        <item name="boxStrokeColor">@color/auth_box_stroke</item>
+        <item name="boxStrokeWidth">1dp</item>
+        <item name="boxStrokeWidthFocused">2dp</item>
+        <item name="boxBackgroundColor">@color/white</item>
+        <item name="boxCornerRadiusTopStart">10dp</item>
+        <item name="boxCornerRadiusTopEnd">10dp</item>
+        <item name="boxCornerRadiusBottomStart">10dp</item>
+        <item name="boxCornerRadiusBottomEnd">10dp</item>
+        <item name="startIconTint">@color/academic_text_muted</item>
+        <item name="endIconTint">@color/academic_text_muted</item>
+    </style>
+
+    <style name="Auth.EditText" parent="Widget.Material3.TextInputEditText.OutlinedBox">
+        <item name="android:paddingTop">13dp</item>
+        <item name="android:paddingBottom">13dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/academic_text_primary</item>
+        <item name="android:textColorHint">@color/academic_text_muted</item>
+    </style>
+
+    <style name="Auth.DropdownText" parent="Widget.Material3.AutoCompleteTextView.OutlinedBox">
+        <item name="android:paddingTop">13dp</item>
+        <item name="android:paddingBottom">13dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/academic_text_primary</item>
+        <item name="android:textColorHint">@color/academic_text_muted</item>
+    </style>
+
+    <style name="Auth.PrimaryButton" parent="Widget.Material3.Button">
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@font/mazzardbold</item>
+        <item name="android:textColor">@color/white</item>
+        <item name="backgroundTint">@color/auth_navy</item>
+        <item name="rippleColor">@color/auth_navy_pressed</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="iconTint">@color/white</item>
+        <item name="iconGravity">textEnd</item>
+        <item name="iconSize">18dp</item>
+        <item name="iconPadding">8dp</item>
+    </style>
+
+    <style name="Auth.TabText" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/mazzardbold</item>
+        <item name="fontFamily">@font/mazzardbold</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
 </resources>

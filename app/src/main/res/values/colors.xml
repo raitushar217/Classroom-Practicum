@@ -134,5 +134,13 @@
     <color name="badge_emerald_tint">#059669</color>
     <color name="badge_violet_bg">#F5F3FF</color>
     <color name="badge_violet_tint">#7C3AED</color>
+
+    <!-- Academic Portal auth screens -->
+    <color name="auth_navy">#0B2A5B</color>
+    <color name="auth_navy_pressed">#08203F</color>
+    <color name="auth_bg">#EEF1F5</color>
+    <color name="auth_track">#E6EAF0</color>
+    <color name="auth_input_stroke">#CBD5E1</color>
+    <color name="auth_on_navy_muted">#B9C7DD</color>
 </resources>
 
